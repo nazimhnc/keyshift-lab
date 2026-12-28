@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KeyShift</title>
+<link rel="icon" href="data:,">
+<style>
+  :root {
+    color-scheme: light; --paper:#f7f8f6; --white:#fff; --ink:#1c2824;
+    --muted:#53645d; --line:#d6ded8; --green:#11644c; --soft:#eef4ef;
+    font:16px/1.5 Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    background:var(--paper); color:var(--ink);
+  }
+  * { box-sizing:border-box }
+  body { margin:0 }
+  button,textarea,select { font:inherit }
+  button,select { cursor:pointer }
+  button:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible {
+    outline:3px solid #2a8970; outline-offset:3px;
+  }
+  [hidden] { display:none !important }
+  .wrap { width:min(100% - 64px, 960px); margin:0 auto }
+  header { border-bottom:1px solid var(--line); background:var(--white) }
+  header .wrap { min-height:70px; display:flex; align-items:center; justify-content:space-between }
+  .brand { display:flex; align-items:center; gap:10px; font-weight:720; font-size:21px; letter-spacing:-.055em }
+  .mark { display:inline-block; position:relative; width:24px; height:27px }
+  .mark::before,.mark::after { content:""; position:absolute; width:8px; height:21px; background:var(--green); transform:skewY(-28deg) }
+  .mark::before { left:2px; top:5px } .mark::after { left:13px; top:1px }
+  nav { align-self:stretch; display:flex; gap:26px }
+  nav button { background:none; color:var(--muted); border:0; border-bottom:2px solid transparent; padding:3px 2px 0; font-size:14px; font-weight:600 }
+  nav button[aria-current="page"] { border-bottom-color:var(--green); color:var(--green) }
+  main { padding:46px 0 40px }
+  .view-head { display:flex; align-items:end; justify-content:space-between; gap:24px; margin-bottom:24px }
+  h1,h2,p { margin:0 }
+  h1 { font-size:clamp(29px, 4vw, 40px); line-height:1.15; font-weight:615; letter-spacing:-.05em }
+  h2 { font-size:17px; line-height:1.3; font-weight:640; letter-spacing:-.025em }
+  .setting { display:flex; align-items:center; flex-wrap:wrap; gap:9px; color:var(--muted); font-size:13px }
+  select { border:1px solid var(--line); background:var(--white); color:var(--ink); border-radius:6px; padding:8px 30px 8px 10px; font-size:14px }
+  .workspace { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); border:1px solid var(--line); border-radius:9px; overflow:hidden; background:var(--white) }
+  .pane { display:flex; flex-direction:column; padding:23px 25px 21px; min-width:0 }
+  .cipher { color:#f4f7f4; background:#202e29 }
+  .pane-title { display:flex; align-items:baseline; justify-content:space-between; gap:8px; font-size:15px; font-weight:650 }
+  .unit { color:var(--muted); font-size:12px; font-weight:450 }
+  .cipher .unit { color:#bdcdc2 }
+  textarea { width:100%; min-height:148px; margin:13px 0 16px; resize:vertical; padding:9px 3px; border:0; background:transparent; color:inherit; font-size:18px; line-height:1.5 }
+  .cipher pre { white-space:pre-wrap; overflow-wrap:anywhere; min-height:148px; max-height:280px; overflow:auto; margin:13px 0 16px; padding:10px 0; font:14px/1.6 "IBM Plex Mono", Consolas, Menlo, monospace; color:#d7e6df; user-select:all }
+  .cipher pre.empty { color:#abbeb3; user-select:auto; font:15px/1.5 Inter, -apple-system, "Segoe UI", sans-serif }
+  .actions { margin-top:auto; display:flex; align-items:center; flex-wrap:wrap; gap:12px; min-height:37px }
+  .btn { min-height:37px; padding:7px 15px; border-radius:5px; font-size:14px; font-weight:620; line-height:1.4 }
+  .primary { background:var(--green); color:white; border:1px solid var(--green) }
+  .primary:hover { background:#0d503e }
+  .secondary { border:1px solid #8da49a; background:none; color:#eff5f1 }
+  .secondary:hover:enabled { background:#31483e }
+  button:disabled { cursor:default; opacity:.5 }
+  .recovery { padding:17px 21px; border:1px solid var(--line); border-top:0; border-radius:0 0 6px 6px; background:var(--soft) }
+  .recovery p { margin-top:6px; white-space:pre-wrap; overflow-wrap:anywhere; max-height:130px; overflow:auto }
+  .history { margin-top:33px }
+  .history-head { display:flex; gap:12px; align-items:baseline; justify-content:space-between; margin-bottom:10px }
+  table { width:100%; border-collapse:collapse; font-size:14px }
+  th,td { text-align:left; padding:9px 8px; border-bottom:1px solid var(--line); vertical-align:middle }
+  th:first-child,td:first-child { padding-left:0 }
+  th:last-child,td:last-child { text-align:right; padding-right:0 }
+  th { color:var(--muted); font-size:12px; font-weight:580 }
+  .meta { color:var(--muted); font-size:13px }
+  .mono { font-family:"IBM Plex Mono",Consolas,Menlo,monospace; font-size:13px; font-variant-numeric:tabular-nums }
+  .empty-row { padding:15px 0; color:var(--muted); font-size:14px }
+  .error { color:#9f3023; margin-top:10px; font-size:14px }
+  .experiment-note { margin-top:9px; color:var(--muted); font-size:15px }
+  .result-table { margin-top:18px }
+  .result-table td { padding-top:13px; padding-bottom:13px }
+  .result-table th:nth-child(2) { width:47% }
+  .bar-cell { display:flex; gap:10px; align-items:center }
+  .track { flex:1; height:8px; background:#e2e8e4; border-radius:3px; overflow:hidden }
+  .track span { display:block; height:100%; min-width:2px; background:#76998b }
+  .highlight .track span { background:var(--green) }
+  .bar-value { min-width:44px; text-align:right; font-variant-numeric:tabular-nums }
+  @media(max-width:680px) {
+    .wrap { width:calc(100% - 32px) } header .wrap { min-height:58px } nav { gap:15px }
+    main { padding-top:29px } .view-head { align-items:start; flex-direction:column; gap:12px; margin-bottom:18px }
+    .workspace { grid-template-columns:minmax(0,1fr) } .pane { padding:18px }
+    textarea,.cipher pre { min-height:83px; margin-bottom:10px } .history { margin-top:22px }
+    .result-table { font-size:13px } .result-table th:nth-child(2) { width:38% }
+  }
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <div class="brand"><span class="mark" aria-hidden="true"></span>KeyShift</div>
+  <nav aria-label="Views">
+    <button type="button" id="show-encryption" aria-current="page">Encryption</button>
+    <button type="button" id="show-experiment">Experiment</button>
+  </nav>
+</div></header>
+<main class="wrap">
+  <section id="encryption" aria-labelledby="encryption-title">
+    <div class="view-head">
+      <h1 id="encryption-title">Message encryption</h1>
+      <label class="setting">Key strategy
+        <select id="strategy"><option value="ratchet">Per-message ratchet</option><option value="static">Static key</option></select>
+      </label>
+    </div>
+    <div class="workspace">
+      <div class="pane">
+        <div class="pane-title"><label for="plain">Plaintext</label><span class="unit">UTF-8</span></div>
+        <textarea id="plain" spellcheck="false" maxlength="4096">Meet me in the library at 10:30.</textarea>
+        <div class="actions"><button type="button" class="btn primary" id="encrypt">Encrypt message</button></div>
+      </div>
+      <div class="pane cipher">
+        <div class="pane-title"><span>Ciphertext</span><span class="unit">Base64</span></div>
+        <pre id="cipher" class="empty" aria-live="polite">Encrypt a message to see its ciphertext.</pre>
+        <div class="actions"><button type="button" class="btn secondary" id="decrypt" disabled>Decrypt message</button></div>
+      </div>
+    </div>
+    <div id="recovery" class="recovery" hidden><h2>Recovered plaintext</h2><p id="recovered" aria-live="polite"></p></div>
+    <p id="error" class="error" role="alert" hidden></p>
+    <div class="history">
+      <div class="history-head"><h2>Recent keys</h2><span class="meta">AES-256-GCM</span></div>
+      <table aria-label="Recent message keys">
+        <thead><tr><th scope="col">Message</th><th scope="col">Key fingerprint</th><th scope="col">Payload</th></tr></thead>
+        <tbody id="history"></tbody>
+      </table>
+      <p class="empty-row" id="history-empty">Encrypted messages appear here.</p>
+    </div>
+  </section>
+  <section id="experiment" aria-labelledby="experiment-title" hidden>
+    <div class="view-head"><div><h1 id="experiment-title">Experiment results</h1><p class="experiment-note" id="run-description"></p></div></div>
+    <table class="result-table" aria-label="Recorded strategy comparison">
+      <thead><tr><th scope="col">Strategy</th><th scope="col">Mean messages exposed</th><th scope="col">Worst case</th></tr></thead>
+      <tbody id="results"></tbody>
+    </table>
+  </section>
+</main>
+<script src="interface.js"></script>
+</body>
+</html>
